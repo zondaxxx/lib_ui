@@ -88,7 +88,6 @@ auto Updates = rpl::event_stream<>();
 #ifdef Q_OS_MACOS
 auto TouchbarSize = -1;
 auto TouchbarInstance = std::unique_ptr<Instance>();
-auto TouchbarEmoji = (Instance*)nullptr;
 #endif
 
 auto MainEmojiMap = std::map<int, QPixmap>();
@@ -516,13 +515,14 @@ void Init() {
 	InstanceLarge = std::make_unique<Instance>(SizeLarge);
 
 #ifdef Q_OS_MACOS
-	if (style::Scale() != kScaleForTouchBar) {
-		TouchbarSize = int(style::ConvertScale(18 * 4 / 3.,
+	TouchbarSize = (style::Scale() == kScaleForTouchBar
+		|| !Integration::Instance().useTouchBar())
+		? SizeLarge
+		: int(style::ConvertScale(
+			18 * 4 / 3.,
 			kScaleForTouchBar * style::DevicePixelRatio()));
+	if (TouchbarSize != SizeNormal && TouchbarSize != SizeLarge) {
 		TouchbarInstance = std::make_unique<Instance>(TouchbarSize);
-		TouchbarEmoji = TouchbarInstance.get();
-	} else {
-		TouchbarEmoji = InstanceLarge.get();
 	}
 #endif
 }
@@ -535,7 +535,7 @@ void Clear() {
 	InstanceLarge = nullptr;
 #ifdef Q_OS_MACOS
 	TouchbarInstance = nullptr;
-	TouchbarEmoji = nullptr;
+	TouchbarSize = -1;
 #endif
 }
 
@@ -639,9 +639,9 @@ int GetSizeLarge() {
 
 #ifdef Q_OS_MACOS
 int GetSizeTouchbar() {
-	return (style::Scale() == kScaleForTouchBar)
-		? GetSizeLarge()
-		: TouchbarSize;
+	Expects(TouchbarSize > 0);
+
+	return TouchbarSize;
 }
 #endif
 
@@ -797,11 +797,8 @@ const QPixmap &SinglePixmap(EmojiPtr emoji, int fontHeight) {
 
 void Draw(QPainter &p, EmojiPtr emoji, int size, int x, int y) {
 #ifdef Q_OS_MACOS
-	const auto s = (style::Scale() == kScaleForTouchBar)
-		? SizeLarge
-		: TouchbarSize;
-	if (size == s) {
-		TouchbarEmoji->draw(p, emoji, x, y);
+	if (TouchbarInstance && size == TouchbarSize) {
+		TouchbarInstance->draw(p, emoji, x, y);
 		return;
 	}
 #endif
