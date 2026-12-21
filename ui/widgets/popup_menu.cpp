@@ -273,9 +273,25 @@ void PopupMenu::updateRoundingOverlay() {
 		auto hq = PainterHighQualityEnabler(p);
 		p.setCompositionMode(QPainter::CompositionMode_DestinationIn);
 		_roundRect.paint(p, _inner, RectPart::AllCorners);
+		const auto glass = Integration::Instance().useGlassPopups()
+			&& _useTransparency
+			&& !_grabbingForPanelAnimation;
+		if (glass) {
+			p.fillRect(_inner, QColor(0, 0, 0, 226));
+		}
 		if (!_grabbingForPanelAnimation) {
 			p.setCompositionMode(QPainter::CompositionMode_SourceOver);
 			_boxShadow.paint(p, _inner, _st.radius);
+			if (glass) {
+				const auto line = st::lineWidth;
+				const auto inset = line / 2.;
+				p.setBrush(Qt::NoBrush);
+				p.setPen(QPen(QColor(255, 255, 255, 52), line));
+				p.drawRoundedRect(
+					QRectF(_inner).adjusted(inset, inset, -inset, -inset),
+					_st.radius,
+					_st.radius);
+			}
 		}
 	}, _roundingOverlay->lifetime());
 

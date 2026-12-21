@@ -47,6 +47,9 @@ public:
 	[[nodiscard]] virtual bool useTouchBar() {
 		return true;
 	}
+	[[nodiscard]] virtual bool useGlassPopups() {
+		return false;
+	}
 	[[nodiscard]] virtual QString fontsCacheFolder() = 0;
 	[[nodiscard]] virtual QString openglCheckFilePath() = 0;
 	[[nodiscard]] virtual QString angleBackendFilePath() = 0;
